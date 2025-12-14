@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中学3年生 公民4択クイズ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #f0fdf4; /* Light green background */
+        }
+
+        .choice-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .choice-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Custom scrollbar for explanation area */
+        .explanation-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .explanation-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .explanation-scroll::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex items-center justify-center p-4">
+
+    <!-- App Container -->
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden min-h-[600px] flex flex-col relative">
+        
+        <!-- Header -->
+        <header class="bg-green-600 text-white p-4 text-center shadow-md z-10">
+            <h1 class="text-xl font-bold"><i class="fas fa-book-open mr-2"></i>中3 公民マスター</h1>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow flex flex-col p-6 relative">
+            
+            <!-- 1. Start Screen -->
+            <div id="start-screen" class="flex flex-col items-center justify-center h-full space-y-8 fade-in absolute inset-0 p-6 bg-white z-20">
+                <div class="text-center">
+                    <div class="text-6xl text-green-500 mb-4">
+                        <i class="fas fa-university"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold mb-2">公民 実力テスト</h2>
+                    <p class="text-gray-500">全10問のランダム出題。<br>目指せ全問正解！</p>
+                </div>
+                <button onclick="startQuiz()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl shadow-lg transform transition hover:-translate-y-1 text-lg">
+                    スタート
+                </button>
+            </div>
+
+            <!-- 2. Quiz Screen -->
+            <div id="quiz-screen" class="hidden flex-col h-full fade-in">
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                    <div id="progress-bar" class="bg-green-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Question Info -->
+                <div class="flex justify-between items-center mb-4 text-sm text-gray-500 font-bold">
+                    <span>第 <span id="current-question-num">1</span> 問</span>
+                    <span id="score-display">スコア: 0</span>
+                </div>
+
+                <!-- Question Text -->
+                <div class="mb-6">
+                    <h3 id="question-text" class="text-lg font-bold leading-relaxed text-gray-800">
+                        ここに問題文が表示されます。
+                    </h3>
+                </div>
+
+                <!-- Choices -->
+                <div id="choices-container" class="space-y-3 flex-grow">
+                    <!-- Buttons will be injected here -->
+                </div>
+
+                <!-- Explanation Area (Hidden initially) -->
+                <div id="explanation-area" class="hidden mt-4 p-4 bg-blue-50 rounded-xl border border-blue-100 fade-in">
+                    <div class="flex items-center mb-2">
+                        <span id="result-icon" class="text-2xl mr-2"></span>
+                        <span id="result-text" class="font-bold text-lg"></span>
+                    </div>
+                    <p id="explanation-text" class="text-sm text-gray-700 mb-4 leading-relaxed explanation-scroll max-h-32 overflow-y-auto"></p>
+                    <button onclick="nextQuestion()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg shadow transition">
+                        次へ <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Result Screen -->
+            <div id="result-screen" class="hidden flex-col items-center justify-center h-full space-y-6 fade-in absolute inset-0 p-6 bg-white z-20">
+                <div class="text-center">
+                    <p class="text-gray-500 font-bold mb-2">終了！あなたの成績は...</p>
+                    <div class="text-5xl font-bold text-green-600 mb-4">
+                        <span id="final-score">0</span> / <span id="total-questions">10</span>
+                    </div>
+                    <div id="feedback-message" class="text-lg font-bold text-gray-700 bg-gray-100 p-4 rounded-xl">
+                        <!-- Message injected here -->
+                    </div>
+                </div>
+                
+                <div class="w-full space-y-3">
+                    <button onclick="startQuiz()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition">
+                        もう一度挑戦する <i class="fas fa-redo ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- Quiz Data ---
+        // 中学3年公民の範囲から重要な問題を厳選
+        const allQuestions = [
+            {
+                question: "日本国憲法の三大原則に含まれないものは、次のうちどれですか？",
+                choices: ["国民主権", "基本的人権の尊重", "平和主義", "五権分立"],
+                correct: 3,
+                explanation: "日本国憲法の三大原則は「国民主権」「基本的人権の尊重」「平和主義」です。「五権分立」という原則はありません（三権分立は統治機構の仕組みです）。"
+            },
+            {
+                question: "現在の日本において、衆議院議員選挙の被選挙権（立候補できる権利）が得られる年齢は何歳以上ですか？",
+                choices: ["18歳以上", "20歳以上", "25歳以上", "30歳以上"],
+                correct: 2,
+                explanation: "衆議院議員の被選挙権は「満25歳以上」です。参議院議員と都道府県知事は「満30歳以上」、選挙権（投票できる権利）は「満18歳以上」です。"
+            },
+            {
+                question: "需要量と供給量が一致し、売り手と買い手の両方が満足して取引できる価格を何といいますか？",
+                choices: ["独占価格", "均衡価格", "市場価格", "公共料金"],
+                correct: 1,
+                explanation: "需要曲線と供給曲線が交わる点で決まる価格を「均衡価格」といいます。市場価格は実際に市場で売買される価格のことです。"
+            },
+            {
+                question: "国会は「国権の最高機関」であり、国の唯一の何機関とされていますか？",
+                choices: ["行政機関", "立法機関", "司法機関", "諮問機関"],
+                correct: 1,
+                explanation: "憲法第41条により、国会は「国の唯一の立法機関」と定められています。法律を作ることができるのは国会だけです。"
+            },
+            {
+                question: "次の税金のうち、「間接税」に分類されるものはどれですか？",
+                choices: ["所得税", "法人税", "消費税", "相続税"],
+                correct: 2,
+                explanation: "消費税は、税金を負担する人（消費者）と納める人（事業者）が異なる「間接税」です。所得税や法人税などは「直接税」です。"
+            },
+            {
+                question: "内閣が国会の信任に基づいて成立し、国会に対して責任を負う仕組みを何といいますか？",
+                choices: ["大統領制", "議院内閣制", "立憲君主制", "直接民主制"],
+                correct: 1,
+                explanation: "内閣が国会の信任によって成立する仕組みを「議院内閣制」といいます。内閣不信任決議が可決された場合、内閣は総辞職するか衆議院を解散しなければなりません。"
+            },
+            {
+                question: "地方公共団体において、住民が直接請求権を行使するために必要なものは何ですか？",
+                choices: ["住民票", "署名", "納税証明書", "戸籍謄本"],
+                correct: 1,
+                explanation: "条例の制定・改廃や解職請求（リコール）などの直接請求を行うには、有権者の一定数以上の「署名」を集めて請求する必要があります。"
+            },
+            {
+                question: "1948年に国連総会で採択された、人権保障の国際的な基準を示した宣言を何といいますか？",
+                choices: ["世界人権宣言", "国際人権規約", "児童の権利条約", "人権擁護法案"],
+                correct: 0,
+                explanation: "1948年に採択されたのは「世界人権宣言」です。これには法的拘束力がなかったため、後に法的拘束力を持つ「国際人権規約」が制定されました。"
+            },
+            {
+                question: "株式会社において、最高意思決定機関とされる株主の会議を何といいますか？",
+                choices: ["取締役会", "株主総会", "経営会議", "監査役会"],
+                correct: 1,
+                explanation: "株式会社の最高意思決定機関は「株主総会」です。株主は持ち株数に応じて議決権を持ち、経営方針などを決定します。"
+            },
+            {
+                question: "円高（円の価値が上がること）が進んだ場合、一般的に有利になるのは次のうちどれですか？",
+                choices: ["日本の輸出産業", "日本への外国人観光客", "海外旅行に行く日本人", "日本国内の観光地"],
+                correct: 2,
+                explanation: "円高になると、海外の通貨に対して円の価値が上がるため、海外の製品を安く買えたり、海外旅行の費用が安く済んだりします（輸入と海外旅行に有利）。"
+            },
+            {
+                question: "刑事裁判において、有罪が確定するまでは無罪として扱わなければならないという原則を何といいますか？",
+                choices: ["罪刑法定主義", "推定無罪の原則", "一事不再理", "遡及処罰の禁止"],
+                correct: 1,
+                explanation: "裁判で有罪が確定するまでは、被告人を無罪と推定して扱う原則を「推定無罪の原則（無罪の推定）」といいます。"
+            },
+            {
+                question: "これからの社会で重要視される、環境保全と経済発展を両立させる考え方を何といいますか？",
+                choices: ["持続可能な社会", "情報化社会", "少子高齢社会", "格差社会"],
+                correct: 0,
+                explanation: "将来の世代のニーズを損なうことなく、現在の世代のニーズを満たす社会を「持続可能な社会（サステナブルな社会）」といいます。SDGsなどが関連します。"
+            }
+        ];
+
+        // --- App State ---
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswering = false; // Prevents double clicking
+
+        // --- Elements ---
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionText = document.getElementById('question-text');
+        const choicesContainer = document.getElementById('choices-container');
+        const progressBar = document.getElementById('progress-bar');
+        const currentQuestionNum = document.getElementById('current-question-num');
+        const scoreDisplay = document.getElementById('score-display');
+        
+        const explanationArea = document.getElementById('explanation-area');
+        const resultIcon = document.getElementById('result-icon');
+        const resultText = document.getElementById('result-text');
+        const explanationText = document.getElementById('explanation-text');
+
+        // --- Functions ---
+
+        // Shuffle array function (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            // Reset State
+            score = 0;
+            currentQuestionIndex = 0;
+            
+            // Clone and shuffle questions, take first 10
+            let questionsPool = JSON.parse(JSON.stringify(allQuestions)); // Deep copy
+            currentQuestions = shuffleArray(questionsPool).slice(0, 10);
+            
+            // Update UI
+            document.getElementById('total-questions').textContent = currentQuestions.length;
+            
+            // Show Quiz Screen
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('flex');
+
+            showQuestion();
+        }
+
+        function showQuestion() {
+            isAnswering = true;
+            const q = currentQuestions[currentQuestionIndex];
+            
+            // Reset Explanation Area
+            explanationArea.classList.add('hidden');
+            
+            // Update Text
+            questionText.textContent = q.question;
+            currentQuestionNum.textContent = currentQuestionIndex + 1;
+            scoreDisplay.textContent = `スコア: ${score}`;
+            
+            // Update Progress Bar
+            const progress = ((currentQuestionIndex) / currentQuestions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Render Choices
+            choicesContainer.innerHTML = '';
+            q.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = `choice-btn w-full bg-white border-2 border-gray-200 text-gray-700 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 hover:border-green-400 text-left relative`;
+                btn.innerHTML = `<span class="inline-block w-6 font-normal text-gray-400 mr-2">${index + 1}.</span> ${choice}`;
+                btn.onclick = () => checkAnswer(index, btn);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (!isAnswering) return;
+            isAnswering = false;
+
+            const q = currentQuestions[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.correct;
+            const buttons = choicesContainer.querySelectorAll('button');
+
+            // Style the buttons
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true; // Disable all buttons
+                btn.classList.remove('hover:bg-gray-50', 'hover:border-green-400');
+                
+                if (idx === q.correct) {
+                    // Highlight correct answer Green
+                    btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                    btn.innerHTML += ' <i class="fas fa-check-circle absolute right-4 top-1/2 transform -translate-y-1/2 text-green-500 text-xl"></i>';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    // Highlight wrong answer Red
+                    btn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                    btn.innerHTML += ' <i class="fas fa-times-circle absolute right-4 top-1/2 transform -translate-y-1/2 text-red-500 text-xl"></i>';
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // Update Score and Explanation
+            if (isCorrect) {
+                score++;
+                resultIcon.innerHTML = '<i class="fas fa-circle text-green-500"></i>';
+                resultIcon.className = 'text-2xl mr-2 text-green-500';
+                resultText.textContent = "正解！";
+                resultText.className = "font-bold text-lg text-green-600";
+                explanationArea.className = "mt-4 p-4 bg-green-50 rounded-xl border border-green-100 fade-in block";
+            } else {
+                resultIcon.innerHTML = '<i class="fas fa-times text-red-500"></i>';
+                resultIcon.className = 'text-2xl mr-2 text-red-500';
+                resultText.textContent = "残念...";
+                resultText.className = "font-bold text-lg text-red-600";
+                explanationArea.className = "mt-4 p-4 bg-red-50 rounded-xl border border-red-100 fade-in block";
+            }
+
+            explanationText.textContent = q.explanation;
+            scoreDisplay.textContent = `スコア: ${score}`;
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentQuestions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.remove('flex');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('flex');
+
+            const finalScoreElement = document.getElementById('final-score');
+            const feedbackMessage = document.getElementById('feedback-message');
+            
+            // Animation for score
+            let currentDisplayScore = 0;
+            const interval = setInterval(() => {
+                finalScoreElement.textContent = currentDisplayScore;
+                if (currentDisplayScore >= score) {
+                    clearInterval(interval);
+                } else {
+                    currentDisplayScore++;
+                }
+            }, 100);
+
+            // Feedback Message
+            const percentage = (score / currentQuestions.length) * 100;
+            if (percentage === 100) {
+                feedbackMessage.innerHTML = '素晴らしい！全問正解です！<br>公民マスターですね！ <i class="fas fa-crown text-yellow-500"></i>';
+            } else if (percentage >= 80) {
+                feedbackMessage.textContent = 'おしい！あと少しで満点です。';
+            } else if (percentage >= 60) {
+                feedbackMessage.textContent = '合格点です！間違えた問題を復習しましょう。';
+            } else {
+                feedbackMessage.textContent = 'もう少し復習が必要かも...。もう一度チャレンジ！';
+            }
+        }
+    </script>
+</body>
+</html>
